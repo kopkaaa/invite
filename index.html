@@ -29,11 +29,11 @@ body{background:radial-gradient(120% 90% at 50% 0%,#33457f 0%,#1a2342 70%);color
 .env.open .seal{opacity:0}
 .env.open .letter{transform:translateY(-62%)}
 
-.paper{width:min(440px,100%);min-height:min(66vh,520px);background:var(--paper);color:var(--ink);border-radius:4px;padding:30px 26px 26px 34px;box-shadow:0 20px 40px rgba(0,0,0,.4);
+.paper{flex-shrink:0;width:min(440px,100%);min-height:min(66vh,520px);background:var(--paper);color:var(--ink);border-radius:4px;padding:30px 26px 26px 34px;box-shadow:0 20px 40px rgba(0,0,0,.4);
  background-image:linear-gradient(90deg,transparent 22px,#e7a1ab 22px 23px,transparent 23px),repeating-linear-gradient(transparent 0 31px,var(--line) 31px 32px);background-position:0 0,0 14px;transform:rotate(-.6deg)}
 .hand{font:400 23px/32px "Marck Script","Segoe Script",cursive;white-space:pre-wrap;margin:0}
 .pen{display:inline-block;width:2px;height:22px;background:var(--ink);vertical-align:-3px;margin-left:1px;animation:pulse 1s infinite}
-.next{margin-top:22px;opacity:0;transition:opacity .8s}
+.next{flex-shrink:0;margin-top:22px;opacity:0;transition:opacity .8s}
 .next.on{opacity:1}
 
 .btn{font:700 17px Nunito,sans-serif;border:0;border-radius:16px;padding:15px 28px;cursor:pointer;background:#fff;color:#1a2342;min-width:220px}
@@ -137,7 +137,7 @@ function write(){
   $("paper").onclick = () => { skip = true; };
   (function tick(){
     if (skip || i >= full.length) return done();
-    const ch = full[i++]; out.textContent += ch;
+   const ch = full[i++]; out.textContent += ch; $("s2").scrollTop = $("s2").scrollHeight;
     const d = ch === "\n" ? 260 : /[.,]/.test(ch) ? 170 : 28 + Math.random() * 30;
     setTimeout(tick, d);
   })();
