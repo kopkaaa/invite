@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Лист для тебе</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Marck+Script&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#27356b;--wine:#a03244;--paper:#fbf7ef;--env:#eee2cf;--env2:#e3d3bb;--line:#cdd7ea}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{background:radial-gradient(120% 90% at 50% 0%,#33457f 0%,#1a2342 70%);color:#fff;font:16px/1.5 Nunito,system-ui,sans-serif;overflow:hidden}
+.screen{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:safe center;padding:max(20px,env(safe-area-inset-top)) 20px max(20px,env(safe-area-inset-bottom));opacity:0;pointer-events:none;transition:opacity .6s;overflow-y:auto}
+.screen.on{opacity:1;pointer-events:auto}
+.hint{margin-top:34px;color:#b8c3e6;font-size:15px;animation:pulse 2.2s infinite}
+@keyframes pulse{50%{opacity:.4}}
+
+.stage{perspective:900px}
+.env{position:relative;width:min(300px,80vw);aspect-ratio:3/2;cursor:pointer;filter:drop-shadow(0 18px 24px rgba(0,0,0,.4));transition:transform .5s}
+.env:active{transform:scale(.98)}
+.env .back{position:absolute;inset:0;background:var(--env2);border-radius:6px}
+.env .letter{position:absolute;left:5%;right:5%;top:6%;height:88%;background:var(--paper);border-radius:3px;z-index:1;transition:transform .9s .55s cubic-bezier(.3,.7,.3,1)}
+.env .letter::before{content:"";position:absolute;inset:18% 14% auto;height:3px;background:var(--line);box-shadow:0 12px var(--line),0 24px var(--line),0 36px var(--line)}
+.env .front{position:absolute;inset:0;background:var(--env);clip-path:polygon(0 0,50% 52%,100% 0,100% 100%,0 100%);z-index:2;border-radius:6px}
+.env .flap{position:absolute;left:0;top:0;width:100%;height:56%;background:#e8d9c2;clip-path:polygon(0 0,100% 0,50% 100%);transform-origin:top;z-index:3;transition:transform .7s,z-index 0s .35s}
+.env .seal{position:absolute;left:50%;top:56%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#c44a5c,var(--wine));z-index:4;display:grid;place-items:center;font-size:22px;color:#ffd9de;box-shadow:0 3px 6px rgba(0,0,0,.35);transition:opacity .3s}
+.env.open .flap{transform:rotateX(180deg);z-index:0}
+.env.open .seal{opacity:0}
+.env.open .letter{transform:translateY(-62%)}
+
+.paper{width:min(440px,100%);min-height:min(66vh,520px);background:var(--paper);color:var(--ink);border-radius:4px;padding:30px 26px 26px 34px;box-shadow:0 20px 40px rgba(0,0,0,.4);
+ background-image:linear-gradient(90deg,transparent 22px,#e7a1ab 22px 23px,transparent 23px),repeating-linear-gradient(transparent 0 31px,var(--line) 31px 32px);background-position:0 0,0 14px;transform:rotate(-.6deg)}
+.hand{font:400 23px/32px "Marck Script","Segoe Script",cursive;white-space:pre-wrap;margin:0}
+.pen{display:inline-block;width:2px;height:22px;background:var(--ink);vertical-align:-3px;margin-left:1px;animation:pulse 1s infinite}
+.next{margin-top:22px;opacity:0;transition:opacity .8s}
+.next.on{opacity:1}
+
+.btn{font:700 17px Nunito,sans-serif;border:0;border-radius:16px;padding:15px 28px;cursor:pointer;background:#fff;color:#1a2342;min-width:220px}
+.btn:disabled{opacity:.4;cursor:default}
+.btn:focus-visible,.chip:focus-visible,.link:focus-visible{outline:3px solid #9db4ff;outline-offset:3px}
+.link{background:none;border:0;color:#b8c3e6;font:inherit;text-decoration:underline;margin-top:14px;cursor:pointer;padding:6px}
+.plan{width:min(440px,100%)}
+.plan h2{font:400 34px/1.1 "Marck Script",cursive;margin:0 0 6px}
+.plan p.sub{margin:0 0 18px;color:#b8c3e6}
+.plan h3{font:700 14px Nunito;margin:16px 0 8px;color:#dfe6fb}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font:inherit;color:#fff;background:rgba(255,255,255,.08);border:1.5px solid rgba(255,255,255,.28);border-radius:999px;padding:9px 16px;cursor:pointer;transition:.2s}
+.chip[aria-pressed=true]{background:#fff;color:#1a2342;border-color:#fff}
+.plan .go{margin-top:26px;text-align:center}
+
+.ticket{width:min(340px,88vw);background:var(--paper);color:var(--ink);border-radius:14px;padding:26px 26px 20px;position:relative;box-shadow:0 20px 40px rgba(0,0,0,.45);transform:rotate(-2deg) scale(.6);opacity:0;transition:.9s cubic-bezier(.2,1.3,.4,1)}
+.ticket.show{transform:rotate(-2deg) scale(1);opacity:1}
+.ticket::before,.ticket::after{content:"";position:absolute;top:96px;width:22px;height:22px;border-radius:50%;background:#222c52}
+.ticket::before{left:-11px}.ticket::after{right:-11px}
+.ticket .top{font:400 30px/1 "Marck Script",cursive;padding-bottom:30px;border-bottom:2px dashed #b9c4de;margin-bottom:16px}
+.ticket dl{margin:0}.ticket dt{font-size:13px;color:#6b78a3}.ticket dd{margin:0 0 12px;font:700 18px Nunito}
+.ticket .foot{font:400 20px "Marck Script",cursive;color:var(--wine);margin-top:4px}
+.heart{position:fixed;top:-30px;font-size:22px;animation:fall linear forwards;pointer-events:none;z-index:9}
+@keyframes fall{to{transform:translateY(110vh) rotate(40deg)}}
+@media (prefers-reduced-motion:reduce){.heart{display:none}.env .letter,.env .flap,.ticket{transition-duration:.01s}}
+</style>
+</head>
+<body>
+
+<section class="screen on" id="s1">
+  <div class="stage"><div class="env" id="env" role="button" tabindex="0" aria-label="Відкрити конверт">
+    <div class="back"></div><div class="letter"></div><div class="front"></div><div class="flap"></div><div class="seal">♥</div>
+  </div></div>
+  <div class="hint" id="hint">Торкнись конверта</div>
+</section>
+
+<section class="screen" id="s2">
+  <div class="paper" id="paper"><p class="hand"><span id="typed"></span><span class="pen" id="pen"></span></p></div>
+  <div class="next" id="next"><button class="btn" id="toPlan">Що далі?</button></div>
+</section>
+
+<section class="screen" id="s3">
+  <div class="plan">
+    <h2>Давай придумаємо разом</h2>
+    <p class="sub">Обери те, що тобі подобається.</p>
+    <h3>Коли</h3><div class="chips" id="gDate"></div>
+    <h3>Де</h3><div class="chips" id="gPlace"></div>
+    <h3>Що робитимемо</h3><div class="chips" id="gAct"></div>
+    <div class="go"><button class="btn" id="make" disabled>Готово</button><br>
+    <button class="link" id="later">Мені потрібен час</button></div>
+  </div>
+</section>
+
+<section class="screen" id="s4">
+  <div class="ticket" id="ticket">
+    <div class="top">Побачення</div>
+    <dl><dt>Коли</dt><dd id="tDate"></dd><dt>Де</dt><dd id="tPlace"></dd><dt>Що робитимемо</dt><dd id="tAct"></dd></dl>
+    <div class="foot" id="tFoot"></div>
+  </div>
+  <div class="hint" style="animation:none;margin-bottom:0" id="tNote"></div>
+  <button class="btn" id="send" style="margin-top:22px">Надіслати відповідь</button>
+</section>
+
+<section class="screen" id="s5">
+  <div class="plan" style="text-align:center"><h2 id="endTitle"></h2><p class="sub" id="endText"></p></div>
+</section>
+
+<script>
+// ===== НАЛАШТУЙ ТУТ =====
+const CFG = {
+  herName: "Ім’я",
+  myName: "Твоє ім’я",
+  letter: "Привіт, {name}.\n\nЯ довго думав, як тобі написати, і вирішив зробити це так.\n\nЯ дуже за тобою скучив. Мені бракує наших розмов.\n\nЗапрошую тебе на побачення, без зобов’язань. Якщо не захочеш, я зрозумію.\n\nТвій {me}",
+  dates: ["Ця субота", "Ця неділя", "Наступна пʼятниця", "Коли скажеш сама"],
+  places: ["Тихе кафе", "Парк", "Набережна", "Обереш ти"],
+  activities: ["Кава й розмови", "Прогулянка", "Кіно", "Вечеря", "Сюрприз від мене"],
+  finalText: "Квиток дійсний завжди. Я вже чекаю."
+};
+// ========================
+const tgw = window.Telegram && Telegram.WebApp;
+const tg = tgw && tgw.platform && tgw.platform !== "unknown" ? tgw : null;
+if (tgw) { try { tgw.ready(); tgw.expand(); } catch (e) {} }
+const $ = id => document.getElementById(id);
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+function show(id){ document.querySelectorAll(".screen").forEach(s => s.classList.toggle("on", s.id === id)); }
+
+let opened = false;
+function openEnv(){
+  if (opened) return; opened = true;
+  $("env").classList.add("open"); $("hint").style.visibility = "hidden";
+  setTimeout(() => { show("s2"); write(); }, reduce ? 100 : 2000);
+}
+$("env").onclick = openEnv;
+$("env").onkeydown = e => { if (e.key === "Enter" || e.key === " ") openEnv(); };
+
+const full = CFG.letter.replace("{name}", CFG.herName).replace("{me}", CFG.myName);
+let skip = false;
+function write(){
+  const out = $("typed"); let i = 0;
+  const done = () => { out.textContent = full; $("pen").style.display = "none"; $("next").classList.add("on"); };
+  if (reduce) return done();
+  $("paper").onclick = () => { skip = true; };
+  (function tick(){
+    if (skip || i >= full.length) return done();
+    const ch = full[i++]; out.textContent += ch;
+    const d = ch === "\n" ? 260 : /[.,]/.test(ch) ? 170 : 28 + Math.random() * 30;
+    setTimeout(tick, d);
+  })();
+}
+$("toPlan").onclick = () => show("s3");
+
+const pick = {};
+function chips(id, list, key){
+  list.forEach(t => {
+    const b = document.createElement("button");
+    b.className = "chip"; b.textContent = t; b.setAttribute("aria-pressed", "false");
+    b.onclick = () => {
+      pick[key] = t;
+      $(id).querySelectorAll(".chip").forEach(x => x.setAttribute("aria-pressed", x === b));
+      $("make").disabled = !(pick.date && pick.place && pick.activity);
+    };
+    $(id).appendChild(b);
+  });
+}
+chips("gDate", CFG.dates, "date"); chips("gPlace", CFG.places, "place"); chips("gAct", CFG.activities, "activity");
+
+$("make").onclick = () => {
+  $("tDate").textContent = pick.date; $("tPlace").textContent = pick.place; $("tAct").textContent = pick.activity;
+  $("tFoot").textContent = CFG.finalText; $("tNote").textContent = "Це твій квиток. Натисни, щоб я дізнався.";
+  show("s4"); setTimeout(() => $("ticket").classList.add("show"), 250); hearts();
+};
+function hearts(){
+  if (reduce) return;
+  for (let i = 0; i < 26; i++){
+    const h = document.createElement("span"); h.className = "heart";
+    h.textContent = ["♥","💙","✨"][i % 3]; h.style.left = Math.random()*100 + "vw";
+    h.style.animationDuration = 3 + Math.random()*3 + "s"; h.style.animationDelay = Math.random()*1.6 + "s";
+    document.body.appendChild(h); setTimeout(() => h.remove(), 8000);
+  }
+}
+function reply(payload, title, text){
+  $("endTitle").textContent = title; $("endText").textContent = text; show("s5");
+  setTimeout(() => {
+    if (!tg) { $("endText").textContent = text + " (Тест у браузері: у Telegram відповідь надійде боту.)"; return; }
+    try { tg.sendData(JSON.stringify(payload)); }
+    catch (e) { $("endText").textContent = "Не вдалося надіслати. Закрий вікно й відкрий запрошення знову через бота."; }
+  }, 1500);
+}
+$("send").onclick = () => { $("send").disabled = true; reply({answer: "yes", ...pick}, "Дякую 💙", "Я вже чекаю на зустріч."); };
+$("later").onclick = () => reply({answer: "later"}, "Добре", "Без поспіху. Дякую, що відповіла.");
+</script>
+</body>
+</html>
