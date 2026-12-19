@@ -38,7 +38,7 @@ body{background:radial-gradient(120% 90% at 50% 0%,#33457f 0%,#1a2342 70%);color
 
 .btn{font:700 17px Nunito,sans-serif;border:0;border-radius:16px;padding:15px 28px;cursor:pointer;background:#fff;color:#1a2342;min-width:220px}
 .btn:disabled{opacity:.4;cursor:default}
-.btn:focus-visible,.chip:focus-visible,.link:focus-visible{outline:3px solid #9db4ff;outline-offset:3px}
+.btn:focus-visible,.chip:focus-visible,.link:focus-visible,.day:focus-visible,.nav:focus-visible,.time-input:focus-visible{outline:3px solid #9db4ff;outline-offset:3px}
 .link{background:none;border:0;color:#b8c3e6;font:inherit;text-decoration:underline;margin-top:14px;cursor:pointer;padding:6px}
 .plan{width:min(440px,100%)}
 .plan h2{font:400 34px/1.1 "Marck Script",cursive;margin:0 0 6px}
@@ -47,7 +47,29 @@ body{background:radial-gradient(120% 90% at 50% 0%,#33457f 0%,#1a2342 70%);color
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chip{font:inherit;color:#fff;background:rgba(255,255,255,.08);border:1.5px solid rgba(255,255,255,.28);border-radius:999px;padding:9px 16px;cursor:pointer;transition:.2s}
 .chip[aria-pressed=true]{background:#fff;color:#1a2342;border-color:#fff}
+.chip:disabled{opacity:.3;cursor:default}
 .plan .go{margin-top:26px;text-align:center}
+
+/* календар */
+.cal{background:rgba(255,255,255,.07);border:1.5px solid rgba(255,255,255,.2);border-radius:18px;padding:12px 10px 10px}
+.cal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.cal-title{font:700 16px Nunito;text-transform:capitalize}
+.nav{width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.1);color:#fff;font:700 20px/1 Nunito;cursor:pointer}
+.nav:disabled{opacity:.25;cursor:default}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.cal-grid .wd{font-size:12px;color:#9fb0e0;padding:4px 0}
+.day{aspect-ratio:1;border:0;border-radius:50%;background:none;color:#fff;font:600 15px Nunito;cursor:pointer;display:grid;place-items:center;transition:background .2s}
+.day:hover:not(:disabled){background:rgba(255,255,255,.14)}
+.day:disabled{color:rgba(255,255,255,.25);cursor:default}
+.day.today{box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.5)}
+.day[aria-pressed=true]{background:#fff;color:#1a2342;font-weight:700}
+.picked{margin:10px 2px 0;color:#dfe6fb;font-size:14px;min-height:21px}
+.times{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.times .chip{padding:9px 0;text-align:center}
+.custom{display:flex;align-items:center;gap:10px;margin-top:10px;color:#b8c3e6;font-size:14px}
+.time-input{font:600 16px Nunito;color:#fff;background:rgba(255,255,255,.08);border:1.5px solid rgba(255,255,255,.28);border-radius:12px;padding:8px 12px;color-scheme:dark}
+.time-input.on{background:#fff;color:#1a2342;border-color:#fff;color-scheme:light}
+.empty{color:#9fb0e0;font-size:14px;margin:0}
 
 .ticket{width:min(340px,88vw);background:var(--paper);color:var(--ink);border-radius:14px;padding:26px 26px 20px;position:relative;box-shadow:0 20px 40px rgba(0,0,0,.45);transform:rotate(-2deg) scale(.6);opacity:0;transition:.9s cubic-bezier(.2,1.3,.4,1)}
 .ticket.show{transform:rotate(-2deg) scale(1);opacity:1}
@@ -79,7 +101,26 @@ body{background:radial-gradient(120% 90% at 50% 0%,#33457f 0%,#1a2342 70%);color
   <div class="plan">
     <h2>Давай придумаємо разом</h2>
     <p class="sub">Обери те, що тобі подобається.</p>
-    <h3>Коли</h3><div class="chips" id="gDate"></div>
+
+    <h3>Дата</h3>
+    <div class="cal">
+      <div class="cal-head">
+        <button class="nav" id="prevM" aria-label="Попередній місяць">‹</button>
+        <div class="cal-title" id="calTitle" aria-live="polite"></div>
+        <button class="nav" id="nextM" aria-label="Наступний місяць">›</button>
+      </div>
+      <div class="cal-grid" id="calGrid"></div>
+    </div>
+    <div class="picked" id="picked"></div>
+
+    <h3>Час</h3>
+    <p class="empty" id="timeEmpty">Спершу обери дату.</p>
+    <div class="times" id="gTime" hidden></div>
+    <div class="custom" id="customWrap" hidden>
+      <label for="customTime">Або інший час:</label>
+      <input type="time" class="time-input" id="customTime" step="300">
+    </div>
+
     <h3>Де</h3><div class="chips" id="gPlace"></div>
     <h3>Що робитимемо</h3><div class="chips" id="gAct"></div>
     <div class="go"><button class="btn" id="make" disabled>Готово</button><br>
@@ -106,9 +147,11 @@ body{background:radial-gradient(120% 90% at 50% 0%,#33457f 0%,#1a2342 70%);color
 const CFG = {
   herName: "Даша",
   myName: "Андрійко",
-  letter: "Привіт, {name}.\n\nЯ довго думав, як тобі написати, і вирішив зробити це так.\n\nЯ розумію, що між нами останнім часом було багато складного. І що це я запропонував перестати спілкуватися.\n\nЯ дуже за тобою скучив. Я багато думав і розумію, що в багатьох речах був неправий. Я готовий це змінювати.\n\nЯ не прошу відповісти одразу. Але хочу, щоб ми дали одне одному ще один шанс, хоча б з простої розмови.\n\nТвій {me}",  dates: ["Ця субота", "Ця неділя", "Наступна пʼятниця", "Коли скажеш сама"],
-  places: ["Тихе кафе", "Парк", "Набережна", "Обереш ти"],
+letter: "Привіт, {name}.\n\nЗ тобою мені завжди легко й тепло, і я хочу, щоб у нас було більше таких днів.\n\nЗапрошую тебе на побачення. День, час і місце обираєш ти.\n\nТвій {me}",  places: ["Кафе", "Парк", "Центр міста", "Кінотеатр", "Обереш ти"],
   activities: ["Кава й розмови", "Прогулянка", "Кіно", "Вечеря", "Сюрприз від мене"],
+  timeFrom: "10:00",   // перший доступний час
+  timeTo: "22:00",     // останній доступний час
+  timeStep: 30,        // крок у хвилинах
   finalText: "Квиток дійсний завжди. Я вже чекаю."
 };
 // ========================
@@ -137,14 +180,97 @@ function write(){
   $("paper").onclick = () => { skip = true; };
   (function tick(){
     if (skip || i >= full.length) return done();
-   const ch = full[i++]; out.textContent += ch; $("s2").scrollTop = $("s2").scrollHeight;
+    const ch = full[i++]; out.textContent += ch; $("s2").scrollTop = $("s2").scrollHeight;
     const d = ch === "\n" ? 260 : /[.,]/.test(ch) ? 170 : 28 + Math.random() * 30;
     setTimeout(tick, d);
   })();
 }
 $("toPlan").onclick = () => show("s3");
 
-const pick = {};
+// ---------- стан вибору ----------
+const pick = {};   // date (ISO), time ("HH:MM"), place, activity
+const pad = n => String(n).padStart(2, "0");
+const iso = d => d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+const startOfDay = d => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+const today = startOfDay(new Date());
+function updateMake(){ $("make").disabled = !(pick.date && pick.time && pick.place && pick.activity); }
+function dateLabel(isoStr, withYear){
+  const [y, m, d] = isoStr.split("-").map(Number);
+  const opts = { weekday: "long", day: "numeric", month: "long" };
+  if (withYear || y !== today.getFullYear()) opts.year = "numeric";
+  return new Date(y, m - 1, d).toLocaleDateString("uk-UA", opts);
+}
+
+// ---------- календар ----------
+let view = new Date(today.getFullYear(), today.getMonth(), 1);
+const WD = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Нд"];
+function renderCal(){
+  $("calTitle").textContent = view.toLocaleDateString("uk-UA", { month: "long", year: "numeric" });
+  $("prevM").disabled = view.getFullYear() === today.getFullYear() && view.getMonth() === today.getMonth();
+  const grid = $("calGrid"); grid.innerHTML = "";
+  WD.forEach(w => { const s = document.createElement("div"); s.className = "wd"; s.textContent = w; grid.appendChild(s); });
+  const offset = (new Date(view.getFullYear(), view.getMonth(), 1).getDay() + 6) % 7;
+  for (let i = 0; i < offset; i++) grid.appendChild(document.createElement("div"));
+  const days = new Date(view.getFullYear(), view.getMonth() + 1, 0).getDate();
+  for (let n = 1; n <= days; n++){
+    const d = new Date(view.getFullYear(), view.getMonth(), n);
+    const key = iso(d);
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "day" + (key === iso(today) ? " today" : "");
+    b.textContent = n; b.disabled = d < today;
+    b.setAttribute("aria-label", dateLabel(key, true));
+    b.setAttribute("aria-pressed", String(pick.date === key));
+    b.onclick = () => selectDate(key);
+    grid.appendChild(b);
+  }
+}
+$("prevM").onclick = () => { view = new Date(view.getFullYear(), view.getMonth() - 1, 1); renderCal(); };
+$("nextM").onclick = () => { view = new Date(view.getFullYear(), view.getMonth() + 1, 1); renderCal(); };
+
+function selectDate(key){
+  pick.date = key;
+  $("picked").textContent = "Обрано: " + dateLabel(key);
+  $("timeEmpty").hidden = true; $("gTime").hidden = false; $("customWrap").hidden = false;
+  // якщо вже обраний час став минулим (для сьогодні), скидаємо
+  if (pick.time && isPast(pick.time)) { pick.time = null; $("customTime").value = ""; $("customTime").classList.remove("on"); }
+  renderCal(); renderTimes(); updateMake();
+}
+
+// ---------- час ----------
+function isPast(t){
+  if (pick.date !== iso(today)) return false;
+  const now = new Date(), [h, m] = t.split(":").map(Number);
+  return h * 60 + m <= now.getHours() * 60 + now.getMinutes();
+}
+function slots(){
+  const toMin = s => { const [h, m] = s.split(":").map(Number); return h * 60 + m; };
+  const out = [];
+  for (let t = toMin(CFG.timeFrom); t <= toMin(CFG.timeTo); t += CFG.timeStep) out.push(pad(Math.floor(t / 60)) + ":" + pad(t % 60));
+  return out;
+}
+function renderTimes(){
+  const box = $("gTime"); box.innerHTML = "";
+  slots().forEach(t => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "chip"; b.textContent = t;
+    b.disabled = isPast(t);
+    b.setAttribute("aria-pressed", String(pick.time === t));
+    b.onclick = () => { setTime(t); $("customTime").value = ""; $("customTime").classList.remove("on"); };
+    box.appendChild(b);
+  });
+}
+function setTime(t){
+  pick.time = t; renderTimes(); updateMake();
+}
+$("customTime").onchange = e => {
+  const t = e.target.value;
+  if (!t) return;
+  if (isPast(t)) { e.target.value = ""; e.target.classList.remove("on"); return; }
+  e.target.classList.add("on"); setTime(t);
+  $("gTime").querySelectorAll(".chip").forEach(x => x.setAttribute("aria-pressed", "false"));
+};
+
+// ---------- місце й заняття ----------
 function chips(id, list, key){
   list.forEach(t => {
     const b = document.createElement("button");
@@ -152,15 +278,18 @@ function chips(id, list, key){
     b.onclick = () => {
       pick[key] = t;
       $(id).querySelectorAll(".chip").forEach(x => x.setAttribute("aria-pressed", x === b));
-      $("make").disabled = !(pick.date && pick.place && pick.activity);
+      updateMake();
     };
     $(id).appendChild(b);
   });
 }
-chips("gDate", CFG.dates, "date"); chips("gPlace", CFG.places, "place"); chips("gAct", CFG.activities, "activity");
+chips("gPlace", CFG.places, "place"); chips("gAct", CFG.activities, "activity");
+renderCal();
 
+// ---------- квиток ----------
 $("make").onclick = () => {
-  $("tDate").textContent = pick.date; $("tPlace").textContent = pick.place; $("tAct").textContent = pick.activity;
+  $("tDate").textContent = dateLabel(pick.date) + ", " + pick.time;
+  $("tPlace").textContent = pick.place; $("tAct").textContent = pick.activity;
   $("tFoot").textContent = CFG.finalText; $("tNote").textContent = "Це твій квиток. Натисни, щоб я дізнався.";
   show("s4"); setTimeout(() => $("ticket").classList.add("show"), 250); hearts();
 };
@@ -181,7 +310,17 @@ function reply(payload, title, text){
     catch (e) { $("endText").textContent = "Не вдалося надіслати. Закрий вікно й відкрий запрошення знову через бота."; }
   }, 1500);
 }
-$("send").onclick = () => { $("send").disabled = true; reply({answer: "yes", ...pick}, "Дякую 💙", "Я вже чекаю на зустріч."); };
+$("send").onclick = () => {
+  $("send").disabled = true;
+  reply({
+    answer: "yes",
+    date: pick.date,                 // напр. "2026-12-26"
+    time: pick.time,                 // напр. "18:30"
+    dateText: dateLabel(pick.date, true) + ", " + pick.time,
+    place: pick.place,
+    activity: pick.activity
+  }, "Дякую 💙", "Я вже чекаю на зустріч.");
+};
 $("later").onclick = () => reply({answer: "later"}, "Добре", "Без поспіху. Дякую, що відповіла.");
 </script>
 </body>
